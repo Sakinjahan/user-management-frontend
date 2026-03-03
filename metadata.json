@@ -1,0 +1,8 @@
+{
+  "name": "ZenTask AI - Advanced Productivity Backend & UI",
+  "description": "A sophisticated Todo application featuring AI-powered subtask generation, productivity analytics, and a robust simulated CRUD service layer.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
