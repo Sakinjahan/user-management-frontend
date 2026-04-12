@@ -47,7 +47,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             {cancelText}
           </Button>
           <Button 
-            variant={variant === 'destructive' ? 'destructive' : 'default'} 
+            variant={variant === 'destructive' ? 'destructive' : 'primary'} 
             onClick={handleConfirm}
           >
             {confirmText}

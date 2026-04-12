@@ -45,7 +45,8 @@ const RegisterPage: React.FC = () => {
 
   const onSubmit = async (data: RegisterFormValues) => {
     try {
-      const result = await register(data).unwrap();
+      const { confirmPassword, ...registerData } = data;
+      const result = await register(registerData).unwrap();
       dispatch(setCredentials(result));
       showSuccessToast('Account created successfully!');
       navigate('/');
@@ -121,7 +122,10 @@ const RegisterPage: React.FC = () => {
                 id="showPassword"
                 type="checkbox"
                 checked={showPassword}
-                onChange={() => setShowPassword(!showPassword)}
+                onChange={() => {
+                  setShowPassword(!showPassword);
+                  setShowConfirmPassword(!showPassword);
+                }}
                 className="h-4 w-4 rounded border-input bg-background"
               />
               <Label htmlFor="showPassword">Show passwords</Label>

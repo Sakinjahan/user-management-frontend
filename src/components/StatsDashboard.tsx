@@ -48,25 +48,8 @@ const StatsDashboard: React.FC<StatsDashboardProps> = ({ todos }) => {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="glass-card p-4 rounded-2xl shadow-sm border border-slate-100">
-          <div className="flex items-center gap-2 text-indigo-600 mb-2">
-            <Target className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase tracking-wider">Total</span>
-          </div>
-          <p className="text-3xl font-bold text-slate-900">{stats.total}</p>
-        </div>
-        <div className="glass-card p-4 rounded-2xl shadow-sm border border-slate-100">
-          <div className="flex items-center gap-2 text-green-600 mb-2">
-            <CheckCircle className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase tracking-wider">Done</span>
-          </div>
-          <p className="text-3xl font-bold text-slate-900">{stats.completed}</p>
-        </div>
-      </div>
-
-      <div className="glass-card p-6 rounded-2xl shadow-sm">
-        <h3 className="text-sm font-bold text-slate-700 mb-6 flex items-center gap-2">
+      <div className="glass-card bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50">
+        <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-6 flex items-center gap-2">
           <PieChartIcon className="w-4 h-4" />
           CATEGORY DISTRIBUTION
         </h3>
@@ -94,7 +77,7 @@ const StatsDashboard: React.FC<StatsDashboardProps> = ({ todos }) => {
         </div>
       </div>
 
-      <div className="glass-card p-6 rounded-2xl shadow-sm flex items-center gap-8">
+      <div className="glass-card bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50 flex items-center gap-8">
         <div className="h-[100px] w-[100px]">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -113,11 +96,11 @@ const StatsDashboard: React.FC<StatsDashboardProps> = ({ todos }) => {
           </ResponsiveContainer>
         </div>
         <div>
-          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">PROGRESS</h3>
-          <p className="text-2xl font-bold text-slate-900">
+          <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2">PROGRESS</h3>
+          <p className="text-2xl font-bold text-slate-900 dark:text-white">
             {stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0}%
           </p>
-          <p className="text-xs text-slate-500">Tasks completed</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Tasks completed</p>
         </div>
       </div>
     </div>

@@ -20,6 +20,14 @@ export interface SubTask {
   completed: boolean;
 }
 
+export interface ActivityLog {
+  id: string;
+  action: string; // e.g. "created", "updated", "completed", "reopened"
+  performedBy: string; // name of the user
+  timestamp: string;
+  details?: string;
+}
+
 export interface Todo {
   id: string;
   title: string;
@@ -30,14 +38,14 @@ export interface Todo {
   dueDate?: string;
   createdAt: string;
   subTasks: SubTask[];
+  activities?: ActivityLog[]; // Optional for backwards compatibility
 }
 
 export interface User {
-  _id: string;
-  fullName: string;
+  id: string;
+  name: string;
   email: string;
   createdAt: string;
-  updatedAt: string;
 }
 
 export interface TodoStats {
