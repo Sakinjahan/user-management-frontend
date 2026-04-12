@@ -8,6 +8,7 @@ export { NewTaskCard } from './NewTaskCard';
 export { TeamMeetingCard } from './TeamMeetingCard';
 export { TeamMeetingModal } from './TeamMeetingModal';
 export { TasksCard } from './TasksCard';
+export { TaskDetailsModal } from './TaskDetailsModal';
 export { RecentTasksTable } from './RecentTasksTable';
 export { UpcomingCard } from './UpcomingCard';
 export { ChatDetailsCard } from './ChatDetailsCard';
