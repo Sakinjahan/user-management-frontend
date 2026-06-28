@@ -1,7 +1,6 @@
 
 import React, { useState } from 'react';
 import { Todo, Priority, SubTask, ActivityLog } from '../types';
-import { GeminiService } from '../services/geminiService';
 import { 
   Trash2, 
   ChevronDown, 
@@ -37,21 +36,8 @@ const TodoItem: React.FC<TodoItemProps> = ({ todo, onToggle, onDelete, onUpdate,
   };
 
   const handleMagicBreakdown = async () => {
-    setIsGenerating(true);
-    try {
-      const steps = await GeminiService.generateSubtasks(todo.title, todo.description);
-      const newSubTasks: SubTask[] = steps.map(title => ({
-        id: crypto.randomUUID(),
-        title,
-        completed: false
-      }));
-      onUpdate(todo.id, { subTasks: [...todo.subTasks, ...newSubTasks] });
-      setIsExpanded(true);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setIsGenerating(false);
-    }
+    // AI functionality removed
+    console.log('Magic breakdown feature removed');
   };
 
   const toggleSubTask = (subTaskId: string) => {

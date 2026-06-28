@@ -3,9 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { useLoginMutation } from '../../store/api/apiSlice';
-import { setCredentials } from '../../store/slices/authSlice';
-import { useDispatch } from 'react-redux';
+import { useAuth } from '../../hooks/useAuth';
 import { showSuccessToast, showErrorToast } from '../../components/ui/toast';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -21,28 +19,44 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 const LoginPage: React.FC = () => {
-  const [login, { isLoading }] = useLoginMutation();
-  const dispatch = useDispatch();
+  const { login: authenticate, isLoginLoading } = useAuth();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
+  const [apiErrorMessage, setApiErrorMessage] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isValid },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
+    mode: 'onBlur',
   });
 
   const onSubmit = async (data: LoginFormValues) => {
+    setApiErrorMessage(null);
     try {
-      const result = await login(data).unwrap();
-      dispatch(setCredentials(result));
+      console.log('Submitting login data:', data);
+      await authenticate(data.email, data.password);
+      console.log('Login successful');
       showSuccessToast('Login successful!');
       navigate('/');
     } catch (error: any) {
       console.error('Login failed:', error);
-      showErrorToast(error.data?.message || 'Login failed. Please try again.');
+      let errorMessage = 'Login failed. Please try again.';
+      
+      if (error?.data?.message) {
+        errorMessage = error.data.message;
+      } else if (error?.message) {
+        errorMessage = error.message;
+      } else if (error?.status === 'FETCH_ERROR') {
+        errorMessage = 'Unable to connect to server. Please check if the backend is running.';
+      } else if (typeof error === 'string') {
+        errorMessage = error;
+      }
+      
+      setApiErrorMessage(errorMessage);
+      showErrorToast(errorMessage);
     }
   };
 
@@ -55,6 +69,11 @@ const LoginPage: React.FC = () => {
         </CardHeader>
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent className="space-y-4">
+            {apiErrorMessage && (
+              <div className="p-3 bg-destructive/10 border border-destructive text-destructive rounded-md text-sm">
+                {apiErrorMessage}
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -62,7 +81,8 @@ const LoginPage: React.FC = () => {
                 type="email"
                 placeholder="your@email.com"
                 {...register('email')}
-                disabled={isLoading}
+                disabled={isLoginLoading}
+                className={errors.email ? 'border-destructive' : ''}
               />
               {errors.email && (
                 <p className="text-sm text-destructive">{errors.email.message}</p>
@@ -75,7 +95,8 @@ const LoginPage: React.FC = () => {
                 type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
                 {...register('password')}
-                disabled={isLoading}
+                disabled={isLoginLoading}
+                className={errors.password ? 'border-destructive' : ''}
               />
               {errors.password && (
                 <p className="text-sm text-destructive">{errors.password.message}</p>
@@ -98,8 +119,12 @@ const LoginPage: React.FC = () => {
             </div>
           </CardContent>
           <CardFooter className="flex flex-col">
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? (
+            <Button 
+              type="submit" 
+              className="w-full" 
+              disabled={isLoginLoading || !isValid}
+            >
+              {isLoginLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Signing in...

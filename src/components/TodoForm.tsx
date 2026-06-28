@@ -1,7 +1,6 @@
 
 import React, { useState } from 'react';
 import { Todo, Priority, Category } from '../types';
-import { GeminiService } from '../services/geminiService';
 import { Plus, Wand2, Loader2, Sparkles } from 'lucide-react';
 
 interface TodoFormProps {
@@ -12,8 +11,8 @@ interface TodoFormProps {
 const TodoForm: React.FC<TodoFormProps> = ({ onSubmit, isSubmitting = false }) => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [priority, setPriority] = useState<Priority>(Priority.MEDIUM);
-  const [category, setCategory] = useState<Category>(Category.PERSONAL);
+  const [priority, setPriority] = useState<Priority>('medium');
+  const [category, setCategory] = useState<Category>('personal');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -31,22 +30,13 @@ const TodoForm: React.FC<TodoFormProps> = ({ onSubmit, isSubmitting = false }) =
 
     setTitle('');
     setDescription('');
-    setPriority(Priority.MEDIUM);
-    setCategory(Category.PERSONAL);
+    setPriority('medium');
+    setCategory('personal');
   };
 
   const handleAIAnalyze = async () => {
-    if (!title.trim()) return;
-    setIsAnalyzing(true);
-    try {
-      const { priority: p, category: c } = await GeminiService.analyzeTask(title + ' ' + description);
-      setPriority(p);
-      setCategory(c);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setIsAnalyzing(false);
-    }
+    // AI functionality removed
+    console.log('AI analysis feature removed');
   };
 
   return (

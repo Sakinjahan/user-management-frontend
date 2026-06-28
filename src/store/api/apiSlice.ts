@@ -1,271 +1,262 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import { User, Todo, Priority, Category } from '../../types';
-import { mockAuthService } from '../../services/mockAuth';
+import { 
+  User, 
+  Task, 
+  Todo,
+  Team,
+  UserSummary,
+  AuthSuccessResponse, 
+  RefreshSuccessResponse, 
+  LogoutSuccessResponse, 
+  RegisterPayload, 
+  LoginPayload, 
+  RefreshPayload 
+} from '../../types';
 
 // Create a base query with headers
 const baseQuery = fetchBaseQuery({
-  baseUrl: 'http://localhost:5000/api', // Adjust this to match your backend URL
+  baseUrl: 'http://localhost:5000/api',
   prepareHeaders: (headers) => {
     const token = localStorage.getItem('accessToken');
     if (token) {
       headers.set('authorization', `Bearer ${token}`);
     }
+    headers.set('Content-Type', 'application/json');
     return headers;
   },
 });
 
-// Manage mock state with localStorage persistence
-const STORAGE_KEY = 'zentask_todos';
+// Wrapper for success responses
+interface ApiSuccessWrapper<T> {
+  success: true;
+  data?: T;
+  message?: string;
+  pagination?: {
+    page: number;
+    limit: number;
+    total: number;
+    pages: number;
+  };
+}
 
-const loadMockTodos = (): Todo[] => {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored) {
-    try {
-      return JSON.parse(stored);
-    } catch (e) {
-      console.error('Failed to parse stored todos');
-    }
-  }
-  return [
-    {
-      id: '1',
-      title: 'Complete project documentation',
-      description: 'Write comprehensive documentation for the new feature',
-      completed: false,
-      priority: Priority.HIGH,
-      category: Category.WORK,
-      dueDate: new Date(Date.now() + 86400000).toISOString(),
-      createdAt: new Date().toISOString(),
-      subTasks: [],
-      activities: [{
-        id: '1',
-        action: 'created',
-        performedBy: 'System',
-        timestamp: new Date().toISOString(),
-        details: 'Task was created'
-      }]
-    },
-    {
-      id: '2',
-      title: 'Buy groceries',
-      description: 'Get milk, bread, and eggs from the store',
-      completed: true,
-      priority: Priority.MEDIUM,
-      category: Category.PERSONAL,
-      dueDate: new Date().toISOString(),
-      createdAt: new Date(Date.now() - 86400000).toISOString(),
-      subTasks: [],
-      activities: [{
-        id: '2',
-        action: 'created',
-        performedBy: 'System',
-        timestamp: new Date(Date.now() - 86400000).toISOString(),
-        details: 'Task was created'
-      }]
-    }
-  ];
-};
-
-const saveMockTodos = (todos: Todo[]) => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
-};
-
-let mockTodos: Todo[] = loadMockTodos();
+interface ApiErrorWrapper {
+  success: false;
+  message: string;
+}
 
 export const apiSlice = createApi({
   reducerPath: 'api',
   baseQuery: baseQuery,
-  tagTypes: ['Auth', 'Todos', 'Profile'],
+  tagTypes: ['Auth', 'Tasks', 'Users', 'Teams', 'Dashboard'],
   endpoints: (builder) => ({
-    // Authentication endpoints
-    register: builder.mutation({
-      queryFn: async (credentials: { fullName: string; email: string; password: string }) => {
-        try {
-          const result = await mockAuthService.register(credentials.email, credentials.password, credentials.fullName);
-          return { data: result };
-        } catch (error: any) {
-          return { error: { status: 400, data: { message: error.message } } };
+    // ===== Auth Endpoints =====
+    register: builder.mutation<AuthSuccessResponse, RegisterPayload>({
+      query: (credentials) => ({
+        url: '/auth/register',
+        method: 'POST',
+        body: credentials,
+      }),
+      invalidatesTags: ['Auth'],
+    }),
+
+    login: builder.mutation<AuthSuccessResponse, LoginPayload>({
+      query: (credentials) => ({
+        url: '/auth/login',
+        method: 'POST',
+        body: credentials,
+      }),
+      invalidatesTags: ['Auth'],
+    }),
+
+    logout: builder.mutation<LogoutSuccessResponse, RefreshPayload>({
+      query: (body) => ({
+        url: '/auth/logout',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Auth'],
+    }),
+
+    refreshToken: builder.mutation<RefreshSuccessResponse, RefreshPayload>({
+      query: (body) => ({
+        url: '/auth/refresh',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Auth'],
+    }),
+
+    // ===== Health Endpoints =====
+    health: builder.query<any, void>({
+      query: () => '/health',
+    }),
+
+    healthDetails: builder.query<any, void>({
+      query: () => '/health/details',
+    }),
+
+    // ===== Dashboard Endpoints =====
+    getDashboardSummary: builder.query<
+      {
+        totalTasks: number;
+        completedTasks: number;
+        pendingTasks: number;
+        weeklyPerformance: Array<{ day: string; completed: number; pending: number }>;
+      },
+      void
+    >({
+      query: () => ({
+        url: '/dashboard/summary',
+        method: 'GET',
+      }),
+      providesTags: ['Dashboard'],
+      transformResponse: (response: ApiSuccessWrapper<any>) => response.data,
+    }),
+
+    // ===== Task Endpoints =====
+    getTodos: builder.query<
+      Task[],
+      { status?: string; priority?: string; category?: string; search?: string; page?: number; limit?: number }
+    >({
+      query: (params) => {
+        const queryParams = new URLSearchParams();
+        
+        if (params.status && params.status !== 'ALL') {
+          queryParams.append('status', params.status);
         }
-      },
-      invalidatesTags: ['Auth'],
-    }),
-
-    login: builder.mutation({
-      queryFn: async (credentials: { email: string; password: string }) => {
-        try {
-          const result = await mockAuthService.login(credentials.email, credentials.password);
-          return { data: result };
-        } catch (error: any) {
-          return { error: { status: 400, data: { message: error.message } } };
+        if (params.priority && params.priority !== 'ALL') {
+          queryParams.append('priority', params.priority);
         }
+        if (params.category && params.category !== 'ALL') {
+          queryParams.append('category', params.category);
+        }
+        if (params.search) {
+          queryParams.append('search', params.search);
+        }
+        if (params.page) {
+          queryParams.append('page', params.page.toString());
+        }
+        if (params.limit) {
+          queryParams.append('limit', params.limit.toString());
+        }
+        
+        const queryString = queryParams.toString();
+        return `/tasks${queryString ? `?${queryString}` : ''}`;
       },
-      invalidatesTags: ['Auth'],
+      providesTags: ['Tasks'],
+      transformResponse: (response: ApiSuccessWrapper<Task[]>) => response.data || [],
     }),
 
-    logout: builder.mutation({
-      queryFn: async () => {
-        return { data: { message: 'Logged out successfully' } };
-      },
-      invalidatesTags: ['Auth'],
+    getRecentTodos: builder.query<Task[], void>({
+      query: () => '/tasks/recent',
+      providesTags: ['Tasks'],
+      transformResponse: (response: ApiSuccessWrapper<Task[]>) => response.data || [],
     }),
 
-    refreshToken: builder.mutation({
-      queryFn: async (body: { refreshToken: string }) => {
-        return { 
-          data: { 
-            accessToken: 'mock-access-token-' + Date.now(),
-            refreshToken: 'mock-refresh-token-' + Date.now()
-          } 
+    getUpcomingTodos: builder.query<Task[], void>({
+      query: () => '/tasks/upcoming',
+      providesTags: ['Tasks'],
+      transformResponse: (response: ApiSuccessWrapper<Task[]>) => response.data || [],
+    }),
+
+    createTodo: builder.mutation<
+      Task,
+      {
+        title: string;
+        description?: string;
+        priority: string;
+        category: string;
+        dueDate?: string;
+        assignedTo?: string[];
+      }
+    >({
+      query: (task) => ({
+        url: '/tasks',
+        method: 'POST',
+        body: task,
+      }),
+      invalidatesTags: ['Tasks', 'Dashboard'],
+      transformResponse: (response: ApiSuccessWrapper<Task>) => response.data,
+    }),
+
+    updateTodo: builder.mutation<
+      Task,
+      {
+        id: string;
+        data: {
+          title?: string;
+          description?: string;
+          status?: string;
+          priority?: string;
+          category?: string;
+          dueDate?: string;
+          progress?: number;
+          assignedTo?: string[];
         };
-      },
-      invalidatesTags: ['Auth'],
+      }
+    >({
+      query: ({ id, data }) => ({
+        url: `/tasks/${id}`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: ['Tasks', 'Dashboard'],
+      transformResponse: (response: ApiSuccessWrapper<Task>) => response.data,
     }),
 
-    getProfile: builder.query<User, void>({
-      queryFn: async () => {
-        const token = localStorage.getItem('accessToken');
-        if (!token) {
-          return { error: { status: 401, data: { message: 'Not authenticated' } } };
-        }
-        return {
-          data: {
-            id: '1',
-            email: 'user@example.com',
-            name: 'Mock User',
-            createdAt: new Date().toISOString(),
-          }
-        };
-      },
-      providesTags: ['Profile'],
+    completeTodo: builder.mutation<
+      { _id: string; status: string; progress: number },
+      string
+    >({
+      query: (id) => ({
+        url: `/tasks/${id}/complete`,
+        method: 'PATCH',
+      }),
+      invalidatesTags: ['Tasks', 'Dashboard'],
+      transformResponse: (response: ApiSuccessWrapper<any>) => response.data,
     }),
 
-    updateProfile: builder.mutation({
-      queryFn: async (profileData: any) => {
-        // Mock profile update
-        return { data: { ...profileData, id: '1' } };
-      },
-      invalidatesTags: ['Profile'],
-    }),
-
-    changePassword: builder.mutation({
-      queryFn: async (body: any) => {
-        return { data: { message: 'Password changed successfully' } };
-      },
-      invalidatesTags: ['Auth'],
-    }),
-
-    // Todo endpoints - Mock implementation
-    getTodos: builder.query<Todo[], { category?: string; priority?: string; search?: string }>({
-      queryFn: async ({ category, priority, search }) => {
-        let filteredTodos = [...mockTodos];
-        
-        if (category && category !== 'ALL') {
-          filteredTodos = filteredTodos.filter(todo => todo.category === category);
-        }
-        
-        if (priority && priority !== 'ALL') {
-          filteredTodos = filteredTodos.filter(todo => todo.priority === priority);
-        }
-        
-        if (search) {
-          filteredTodos = filteredTodos.filter(todo => 
-            todo.title.toLowerCase().includes(search.toLowerCase()) ||
-            todo.description?.toLowerCase().includes(search.toLowerCase())
-          );
-        }
-        
-        saveMockTodos(mockTodos);
-        return { data: filteredTodos };
-      },
-      providesTags: ['Todos'],
-    }),
-
-    createTodo: builder.mutation<Todo, Omit<Todo, 'id' | 'createdAt' | 'subTasks' | 'activities'> & { subTasks?: any[] }>({
-      queryFn: async (todo, queryApi) => {
-        const state = queryApi.getState() as any;
-        const user = state.auth?.user;
-        const userName = user ? user.name : 'Unknown User';
-        
-        const newTodo: Todo = {
-          ...todo,
-          id: Date.now().toString(),
-          createdAt: new Date().toISOString(),
-          subTasks: todo.subTasks || [],
-          activities: [{
-            id: Date.now().toString(),
-            action: 'created',
-            performedBy: userName,
-            timestamp: new Date().toISOString(),
-            details: 'Task was created'
-          }]
-        };
-        mockTodos = [newTodo, ...mockTodos];
-        saveMockTodos(mockTodos);
-        return { data: newTodo };
-      },
-      invalidatesTags: ['Todos'],
-    }),
-
-    updateTodo: builder.mutation<Todo, { id: string; data: Partial<Todo> & { customActivityMessage?: string } }>({
-      queryFn: async ({ id, data }, queryApi) => {
-        const existingTodoIndex = mockTodos.findIndex(t => t.id === id);
-        if (existingTodoIndex >= 0) {
-          const state = queryApi.getState() as any;
-          const user = state.auth?.user;
-          const userName = user ? user.name : 'Unknown User';
-
-          const oldTodo = mockTodos[existingTodoIndex];
-          const newActivities = oldTodo.activities ? [...oldTodo.activities] : [];
-          
-          let action = 'updated';
-          let details = 'Task details updated';
-          
-          if (data.customActivityMessage) {
-            action = 'commented';
-            details = data.customActivityMessage;
-          } else if (data.completed !== undefined && data.completed !== oldTodo.completed) {
-            action = data.completed ? 'completed' : 'reopened';
-            details = data.completed ? 'Task was marked as completed' : 'Task was reopened';
-          }
-
-          const updatePayload = { ...data };
-          delete updatePayload.customActivityMessage;
-
-          newActivities.push({
-            id: Date.now().toString(),
-            action,
-            performedBy: userName,
-            timestamp: new Date().toISOString(),
-            details
-          });
-
-          mockTodos[existingTodoIndex] = { 
-            ...oldTodo, 
-            ...updatePayload, 
-            activities: newActivities 
-          };
-          saveMockTodos(mockTodos);
-          return { data: mockTodos[existingTodoIndex] };
-        }
-        return { error: { status: 404, data: { message: 'Todo not found' } } };
-      },
-      invalidatesTags: ['Todos'],
+    updateTodoProgress: builder.mutation<
+      { _id: string; progress: number; status: string },
+      { id: string; progress: number }
+    >({
+      query: ({ id, progress }) => ({
+        url: `/tasks/${id}/progress`,
+        method: 'PATCH',
+        body: { progress },
+      }),
+      invalidatesTags: ['Tasks', 'Dashboard'],
+      transformResponse: (response: ApiSuccessWrapper<any>) => response.data,
     }),
 
     deleteTodo: builder.mutation<{ message: string }, string>({
-      queryFn: async (id) => {
-        mockTodos = mockTodos.filter(t => t.id !== id);
-        saveMockTodos(mockTodos);
-        return { data: { message: 'Todo deleted successfully' } };
-      },
-      invalidatesTags: ['Todos'],
+      query: (id) => ({
+        url: `/tasks/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Tasks', 'Dashboard'],
+      transformResponse: (response: ApiSuccessWrapper<any>) => ({ message: response.message || 'Task deleted' }),
     }),
 
-    // Health check endpoint
-    healthCheck: builder.query({
-      queryFn: async () => {
-        return { data: { status: 'OK', message: 'Mock API is running' } };
+    // ===== User Endpoints =====
+    getUsers: builder.query<UserSummary[], { search?: string }>({
+      query: (params) => {
+        const queryParams = new URLSearchParams();
+        if (params.search) {
+          queryParams.append('search', params.search);
+        }
+        const queryString = queryParams.toString();
+        return `/users${queryString ? `?${queryString}` : ''}`;
       },
+      providesTags: ['Users'],
+      transformResponse: (response: ApiSuccessWrapper<UserSummary[]>) => response.data || [],
+    }),
+
+    // ===== Team Endpoints =====
+    getTeam: builder.query<Team, string>({
+      query: (teamId) => `/teams/${teamId}`,
+      providesTags: ['Teams'],
+      transformResponse: (response: ApiSuccessWrapper<Team>) => response.data,
     }),
   }),
 });
@@ -275,12 +266,17 @@ export const {
   useLoginMutation,
   useLogoutMutation,
   useRefreshTokenMutation,
-  useGetProfileQuery,
-  useUpdateProfileMutation,
-  useChangePasswordMutation,
+  useHealthQuery,
+  useHealthDetailsQuery,
+  useGetDashboardSummaryQuery,
   useGetTodosQuery,
+  useGetRecentTodosQuery,
+  useGetUpcomingTodosQuery,
   useCreateTodoMutation,
   useUpdateTodoMutation,
+  useCompleteTodoMutation,
+  useUpdateTodoProgressMutation,
   useDeleteTodoMutation,
-  useHealthCheckQuery,
+  useGetUsersQuery,
+  useGetTeamQuery,
 } = apiSlice;

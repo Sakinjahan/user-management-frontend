@@ -11,7 +11,7 @@ interface AuthState {
 }
 
 const initialState: AuthState = {
-  user: null,
+  user: localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')!) : null,
   accessToken: localStorage.getItem('accessToken'),
   refreshToken: localStorage.getItem('refreshToken'),
   isAuthenticated: !!localStorage.getItem('accessToken'),
@@ -30,9 +30,10 @@ const authSlice = createSlice({
       state.refreshToken = refreshToken;
       state.isAuthenticated = true;
       
-      // Store tokens in localStorage
+      // Store tokens and user in localStorage
       localStorage.setItem('accessToken', accessToken);
       localStorage.setItem('refreshToken', refreshToken);
+      localStorage.setItem('user', JSON.stringify(user));
     },
     
     setAccessToken: (state, action: PayloadAction<string>) => {
@@ -52,9 +53,10 @@ const authSlice = createSlice({
       state.isLoading = false;
       state.error = null;
       
-      // Remove tokens from localStorage
+      // Remove tokens and user from localStorage
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');
+      localStorage.removeItem('user');
     },
     
     setError: (state, action: PayloadAction<string | null>) => {

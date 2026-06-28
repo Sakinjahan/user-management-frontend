@@ -1,18 +1,7 @@
 
-export enum Priority {
-  LOW = 'LOW',
-  MEDIUM = 'MEDIUM',
-  HIGH = 'HIGH',
-  URGENT = 'URGENT'
-}
-
-export enum Category {
-  WORK = 'WORK',
-  PERSONAL = 'PERSONAL',
-  HEALTH = 'HEALTH',
-  FINANCE = 'FINANCE',
-  OTHER = 'OTHER'
-}
+export type Priority = 'low' | 'medium' | 'high';
+export type Category = 'work' | 'personal' | 'health' | 'finance' | 'other';
+export type TaskStatus = 'pending' | 'completed' | 'paused';
 
 export interface SubTask {
   id: string;
@@ -28,25 +17,98 @@ export interface ActivityLog {
   details?: string;
 }
 
-export interface Todo {
-  id: string;
+export interface UserSummary {
+  _id?: string;
+  id?: string;
+  name: string;
+  email: string;
+  avatar: string | null;
+}
+
+export interface Task {
+  _id: string;
   title: string;
   description?: string;
-  completed: boolean;
+  status: TaskStatus;
   priority: Priority;
   category: Category;
   dueDate?: string;
+  progress: number;
+  createdBy: string | UserSummary;
+  assignedTo: Array<string | UserSummary>;
   createdAt: string;
-  subTasks: SubTask[];
-  activities?: ActivityLog[]; // Optional for backwards compatibility
+  updatedAt: string;
+}
+
+// For backwards compatibility with existing code
+export interface Todo extends Task {
+  id?: string;
+  completed?: boolean;
 }
 
 export interface User {
+  id?: string;
+  _id?: string;
+  name: string;
+  email: string;
+  avatar: string | null;
+  createdAt?: string;
+}
+
+export interface Team {
+  _id: string;
+  name: string;
+  users: UserSummary[];
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Auth API Types
+export interface AuthUser {
   id: string;
   name: string;
   email: string;
-  createdAt: string;
+  avatar: string | null;
 }
+
+export interface AuthSuccessResponse {
+  success: true;
+  accessToken: string;
+  refreshToken: string;
+  user: AuthUser;
+}
+
+export interface RefreshSuccessResponse {
+  success: true;
+  accessToken: string;
+}
+
+export interface LogoutSuccessResponse {
+  success: true;
+  message: string;
+}
+
+export interface ApiErrorResponse {
+  success: false;
+  message: string;
+}
+
+export interface RegisterPayload {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface RefreshPayload {
+  refreshToken: string;
+}
+
 
 export interface TodoStats {
   total: number;

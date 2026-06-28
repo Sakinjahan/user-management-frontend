@@ -1,12 +1,20 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Calendar, Clock, Users } from 'lucide-react';
 import { GlassCard } from './GlassCard';
 import { AvatarGroup } from './Avatar';
-import { mockTeamMembers } from '../../data/mockData';
 import { TeamMeetingModal } from './TeamMeetingModal';
+
+// Mock team members
+const mockTeamMembers = [
+  { id: '1', name: 'Alice Johnson', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Alice', role: 'Product Manager' },
+  { id: '2', name: 'Bob Smith', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Bob', role: 'Developer' },
+  { id: '3', name: 'Carol White', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Carol', role: 'Designer' },
+  { id: '4', name: 'David Brown', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=David', role: 'QA Engineer' },
+];
 
 export const TeamMeetingCard: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+
   const meetingParticipants = mockTeamMembers.slice(0, 4);
 
   const handleCardClick = () => {
@@ -40,14 +48,14 @@ export const TeamMeetingCard: React.FC = () => {
             </div>
             <div className="flex items-center gap-3 text-sm text-gray-300">
               <Users className="w-4 h-4 text-gray-400" />
-              <span>{meetingParticipants.length} participants</span>
+              <span>{meetingParticipants.length || '...'} participants</span>
             </div>
           </div>
 
           {/* Participants */}
           <div className="mt-auto">
-            <p className="text-xs uppercase tracking-wide text-gray-400 mb-2">Participants</p>
-            <AvatarGroup users={meetingParticipants.map(m => ({ name: m.name, isActive: m.isActive }))} />
+            <p className="text-xs uppercase tracking-wide text-gray-400 mb-2 whitespace-nowrap">Participants</p>
+            <AvatarGroup users={meetingParticipants.map(m => ({ name: m.name, isActive: true }))} />
           </div>
         </div>
       </GlassCard>

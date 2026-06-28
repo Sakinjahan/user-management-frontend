@@ -1,47 +1,51 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { GlassCard } from './GlassCard';
 import { ProgressBar } from './ProgressBar';
 import { StatusBadge } from './StatusBadge';
 import { AvatarGroup } from './Avatar';
-import { mockTasks } from '../../data/mockData';
-import { CheckCircle, Clock, PauseCircle, AlertCircle } from 'lucide-react';
+import { useGetTodosQuery } from '../../store/api/apiSlice';
+import { CheckCircle, Clock, PauseCircle } from 'lucide-react';
 import { TaskDetailsModal } from './TaskDetailsModal';
+import type { Task } from '../../types';
 
 export const TasksCard: React.FC = () => {
-  const [filter, setFilter] = useState<'all' | 'active' | 'pending' | 'completed'>('all');
+  const [filter, setFilter] = useState<'ALL' | 'pending' | 'completed' | 'paused'>('ALL');
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const filteredTasks = filter === 'all' 
-    ? mockTasks 
-    : mockTasks.filter(task => task.status === filter);
+  const { data: todos = [], isLoading } = useGetTodosQuery({
+    status: filter === 'ALL' ? undefined : filter
+  });
 
-  const totalProgress = mockTasks.reduce((acc, task) => acc + task.progress, 0) / mockTasks.length;
+  // Calculate total progress from all tasks, but use pending/completed for overall percentage
+  const completedCount = todos.filter(t => t.status === 'completed').length;
+  const totalProgress = todos.length > 0 ? (completedCount / todos.length) * 100 : 0;
 
-  const statusIcons = {
-    active: <CheckCircle className="w-4 h-4" />,
-    pending: <Clock className="w-4 h-4" />,
+  const statusIcons: Record<string, React.ReactNode> = {
     completed: <CheckCircle className="w-4 h-4" />,
+    pending: <Clock className="w-4 h-4" />,
     paused: <PauseCircle className="w-4 h-4" />
   };
 
-  const handleTaskClick = (task: any) => {
+  const handleTaskClick = (task: Task) => {
     // Transform task data to match modal interface
     const taskDetails = {
-      id: task.id,
+      id: task._id,
       title: task.title,
-      description: task.description,
+      description: task.description || '',
       status: task.status,
       progress: task.progress,
-      project: task.project,
-      dueDate: task.dueDate,
-      createdDate: 'April 10, 2026',
-      priority: task.priority || 'medium',
-      assignees: task.assignees.map((a: any) => ({
-        name: a.name,
-        role: a.role || 'Team Member',
-        isActive: a.isActive !== undefined ? a.isActive : true
-      }))
+      project: task.category,
+      dueDate: task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No due date',
+      createdDate: new Date(task.createdAt).toLocaleDateString(),
+      priority: task.priority,
+      assignees: Array.isArray(task.assignedTo)
+        ? task.assignedTo.map((a: any) => ({
+            name: typeof a === 'string' ? 'Assignee' : a.name,
+            role: typeof a === 'string' ? 'Team Member' : a.name,
+            isActive: true
+          }))
+        : [{ name: 'Unassigned', role: 'Team Member', isActive: false }]
     };
     
     setSelectedTask(taskDetails);
@@ -50,27 +54,27 @@ export const TasksCard: React.FC = () => {
 
   return (
     <>
-      <GlassCard className="p-6">
+      <GlassCard className="p-6 h-[500px] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-6 shrink-0">
           <div>
             <h3 className="text-lg font-semibold text-white mb-1">Tasks</h3>
-            <p className="text-sm text-gray-400">{mockTasks.length} total tasks</p>
+            <p className="text-sm text-gray-400">{todos.length} total</p>
           </div>
           <div className="text-right">
             <p className="text-2xl font-bold text-white">{Math.round(totalProgress)}%</p>
-            <p className="text-xs text-gray-400">Overall Progress</p>
+            <p className="text-xs text-gray-400">Progress</p>
           </div>
         </div>
 
         {/* Overall Progress Bar */}
-        <div className="mb-6">
+        <div className="mb-6 shrink-0">
           <ProgressBar progress={totalProgress} color="purple" />
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex gap-2 mb-4 overflow-x-auto hide-scrollbar">
-          {(['all', 'active', 'pending', 'completed'] as const).map((tab) => (
+        <div className="flex gap-2 mb-4 overflow-x-auto hide-scrollbar shrink-0">
+          {(['ALL', 'pending', 'completed', 'paused'] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setFilter(tab)}
@@ -80,59 +84,69 @@ export const TasksCard: React.FC = () => {
                   : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10 hover:text-white'
               }`}
             >
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
+              {tab === 'ALL' ? 'All' : tab.charAt(0).toUpperCase() + tab.slice(1)}
             </button>
           ))}
         </div>
 
         {/* Task List */}
-        <div className="space-y-3">
-          {filteredTasks.map((task) => (
-            <div
-              key={task.id}
-              onClick={() => handleTaskClick(task)}
-              className="p-4 bg-white/5 rounded-xl border border-white/10 hover:bg-white/10 transition-all duration-300 cursor-pointer group"
-            >
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex-1">
-                  <h4 className="text-sm font-medium text-white mb-1 group-hover:text-purple-400 transition-colors">
-                    {task.title}
-                  </h4>
-                  <p className="text-xs text-gray-400 line-clamp-1">{task.description}</p>
-                </div>
-                <StatusBadge status={task.status} />
-              </div>
-
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 flex-1">
-                  <ProgressBar progress={task.progress} color={
-                    task.status === 'completed' ? 'green' : 
-                    task.status === 'active' ? 'blue' : 
-                    task.status === 'pending' ? 'yellow' : 'purple'
-                  } />
-                  <span className="text-xs text-gray-400 whitespace-nowrap">{task.progress}%</span>
-                </div>
-                <AvatarGroup 
-                  users={task.assignees} 
-                  size="sm" 
-                  max={2}
-                  className="ml-3"
-                />
-              </div>
+        <div className="flex-grow space-y-3 overflow-y-auto pr-2 custom-scrollbar">
+          {isLoading ? (
+            <div className="flex justify-center items-center h-full">
+              <p className="text-gray-400">Loading tasks...</p>
             </div>
-          ))}
+          ) : todos.length === 0 ? (
+            <div className="text-center p-4 text-sm text-gray-400">No tasks.</div>
+          ) : (
+            todos.slice(0, 5).map((task) => (
+              <div 
+                key={task._id} 
+                onClick={() => handleTaskClick(task)}
+                className="p-4 flex-shrink-0 min-h-[120px] rounded-xl border border-white/5 bg-white/5 hover:bg-white/10 transition-all duration-300 cursor-pointer group"
+              >
+                <div className="flex items-start justify-between mb-3">
+                  <div>
+                    <h4 className="text-sm font-medium text-white group-hover:text-purple-400 transition-colors mb-1 truncate max-w-[200px]">
+                      {task.title}
+                    </h4>
+                    <p className="text-xs text-gray-400">{task.category}</p>
+                  </div>
+                  <StatusBadge status={task.status} />
+                </div>
+                
+                <ProgressBar progress={task.progress} className="mb-4" />
+                
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <div className={`p-1.5 rounded-lg ${
+                      task.status === 'completed' ? 'bg-green-500/20 text-green-400' : 
+                      task.status === 'paused' ? 'bg-gray-500/20 text-gray-400' :
+                      'bg-amber-500/20 text-amber-400'
+                    }`}>
+                      {statusIcons[task.status]}
+                    </div>
+                    <span className="text-xs text-gray-400">
+                      {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No due date'}
+                    </span>
+                  </div>
+                  <AvatarGroup 
+                    users={Array.isArray(task.assignedTo) 
+                      ? task.assignedTo.map((a: any) => ({ 
+                          name: typeof a === 'string' ? 'Assigned' : a.name 
+                        }))
+                      : [{ name: 'Unassigned' }]
+                    } 
+                    max={3} 
+                    size="sm" 
+                  />
+                </div>
+              </div>
+            ))
+          )}
         </div>
-
-        {filteredTasks.length === 0 && (
-          <div className="text-center py-12">
-            <AlertCircle className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-            <p className="text-sm text-gray-400">No tasks found for this filter</p>
-          </div>
-        )}
       </GlassCard>
-
-      <TaskDetailsModal 
-        isOpen={isModalOpen} 
+      <TaskDetailsModal
+        isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         task={selectedTask}
       />
