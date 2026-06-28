@@ -1,6 +1,18 @@
 
-export type Priority = 'low' | 'medium' | 'high';
-export type Category = 'work' | 'personal' | 'health' | 'finance' | 'other';
+export enum Priority {
+  LOW = 'low',
+  MEDIUM = 'medium',
+  HIGH = 'high'
+}
+
+export enum Category {
+  WORK = 'work',
+  PERSONAL = 'personal',
+  HEALTH = 'health',
+  FINANCE = 'finance',
+  OTHER = 'other'
+}
+
 export type TaskStatus = 'pending' | 'completed' | 'paused';
 
 export interface SubTask {
